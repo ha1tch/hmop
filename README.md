@@ -5,6 +5,8 @@ Originally not intended to be used standalone, it's meant to be integrated as on
 
 ## STATUS: pre-release, known to build on Mac only at this time.
 
+![screenshot of hmop 0.0.1 pre-release running in Mac Terminal](hmop.png)
+
 ## Quick Start
 
 ```bash

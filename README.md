@@ -82,5 +82,6 @@ A high-performance system monitor for Unix-like systems. Originally a play on ht
 - Unix-like OS (Linux, macOS, BSD, etc.)
 
 ## License
+Apache 2.0
 
-Free to use and modify. Enjoy your monitoring operations!
+Copyright 2025 haitch <h@ual.fi>

@@ -1,6 +1,9 @@
 # hmop - haitch's monitoring operations
 
-A high-performance system monitor for Unix-like systems. Originally a play on htop (Hisham's top), hmop uses native system APIs and syscalls for accurate, efficient process monitoring.
+A process viewer / monitor for Unix-like systems. Originally a play on htop (Hisham's top), but this is haitch's mop.
+Originally not intended to be used standalone, it's meant to be integrated as one of the pane Views of haitch's muxer in the future.
+
+## STATUS: pre-release, known to build on Mac only at this time.
 
 ## Quick Start
 

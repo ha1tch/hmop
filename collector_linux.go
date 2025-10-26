@@ -8,10 +8,11 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os"
-	"path/filepath"
+
+	//	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
+//	"syscall"
 	"time"
 )
 
@@ -37,10 +38,10 @@ type CPUStats struct {
 }
 
 type ProcStat struct {
-	Utime  uint64
-	Stime  uint64
-	Total  uint64
-	When   time.Time
+	Utime uint64
+	Stime uint64
+	Total uint64
+	When  time.Time
 }
 
 func newPlatformCollector() ProcessCollector {
@@ -65,12 +66,12 @@ func getClockTicks() int64 {
 	// Get the number of clock ticks per second
 	// This is typically 100 on most systems but can vary
 	ticks := int64(100) // Default fallback
-	
+
 	// Try to get the actual value using sysconf
-	if sc, err := syscall.Sysconf(syscall.SC_CLK_TCK); err == nil && sc > 0 {
-		ticks = sc
-	}
-	
+	//if sc, err := syscall.Sysconf(syscall.SC_CLK_TCK); err == nil && sc > 0 {
+	//	ticks = sc
+	//}
+
 	return ticks
 }
 
@@ -113,7 +114,7 @@ func (c *LinuxCollector) readProcess(pid int) (Process, error) {
 	// Parse stat file
 	// Format: pid (comm) state ppid pgrp session tty_nr tpgid flags minflt cminflt majflt cmajflt utime stime ...
 	statStr := string(statData)
-	
+
 	// Find the last ) to handle process names with spaces or parentheses
 	endParen := strings.LastIndex(statStr, ")")
 	if endParen == -1 {
@@ -123,7 +124,7 @@ func (c *LinuxCollector) readProcess(pid int) (Process, error) {
 	// Extract command name
 	startParen := strings.Index(statStr, "(")
 	if startParen != -1 && endParen > startParen {
-		proc.Command = statStr[startParen+1:endParen]
+		proc.Command = statStr[startParen+1 : endParen]
 	}
 
 	// Parse fields after )
@@ -137,36 +138,36 @@ func (c *LinuxCollector) readProcess(pid int) (Process, error) {
 
 	// Parse numeric fields
 	proc.PPID, _ = strconv.Atoi(fields[1])
-	
+
 	// CPU times (utime, stime, cutime, cstime) are fields 11-14 (0-indexed)
 	utime, _ := strconv.ParseUint(fields[11], 10, 64)
 	stime, _ := strconv.ParseUint(fields[12], 10, 64)
 	cutime, _ := strconv.ParseUint(fields[13], 10, 64)
 	cstime, _ := strconv.ParseUint(fields[14], 10, 64)
-	
+
 	// Calculate total CPU time in ticks
 	totalTicks := utime + stime + cutime + cstime
-	
+
 	// Convert ticks to duration
 	clockTicks := getClockTicks()
 	proc.CPUTime = time.Duration(totalTicks) * time.Second / time.Duration(clockTicks)
-	
+
 	// Priority (field 17, 0-indexed) - kernel adds 100 to the actual priority
 	if len(fields) > 17 {
 		pri, _ := strconv.Atoi(fields[17])
 		proc.Priority = pri - 100
 	}
-	
+
 	// Nice value (field 18, 0-indexed)
 	if len(fields) > 18 {
 		proc.Nice, _ = strconv.Atoi(fields[18])
 	}
-	
+
 	// Number of threads (field 19, 0-indexed)
 	if len(fields) > 19 {
 		proc.Threads, _ = strconv.Atoi(fields[19])
 	}
-	
+
 	// Store current CPU stats for next calculation
 	procStat := ProcStat{
 		Utime: utime,
@@ -174,7 +175,7 @@ func (c *LinuxCollector) readProcess(pid int) (Process, error) {
 		Total: totalTicks,
 		When:  time.Now(),
 	}
-	
+
 	// Calculate CPU usage if we have previous stats
 	if lastStat, ok := c.lastProcStats[pid]; ok {
 		timeDelta := procStat.When.Sub(lastStat.When).Seconds()
@@ -257,7 +258,7 @@ func (c *LinuxCollector) GetSystemInfo() (SystemInfo, error) {
 		info.TotalTasks = len(processes)
 		info.TotalThreads = 0
 		info.RunningTasks = 0
-		
+
 		for _, proc := range processes {
 			info.TotalThreads += proc.Threads
 			if proc.State == "R" {
@@ -268,7 +269,7 @@ func (c *LinuxCollector) GetSystemInfo() (SystemInfo, error) {
 
 	// Get overall and per-core CPU usage
 	cpuStats, coreStats := c.readAllCPUStats()
-	
+
 	// Calculate overall CPU usage
 	if !c.lastCPUStats.When.IsZero() {
 		total := cpuStats.Total - c.lastCPUStats.Total
@@ -278,14 +279,14 @@ func (c *LinuxCollector) GetSystemInfo() (SystemInfo, error) {
 		}
 	}
 	c.lastCPUStats = cpuStats
-	
+
 	// Calculate per-core CPU usage
 	for i := 0; i < c.cpuCount && i < len(coreStats); i++ {
 		// Ensure lastCoreStats has enough elements
 		if i >= len(c.lastCoreStats) {
 			c.lastCoreStats = append(c.lastCoreStats, CPUStats{})
 		}
-		
+
 		if !c.lastCoreStats[i].When.IsZero() {
 			total := coreStats[i].Total - c.lastCoreStats[i].Total
 			idle := coreStats[i].Idle - c.lastCoreStats[i].Idle
@@ -352,7 +353,7 @@ func (c *LinuxCollector) readCPUStats() CPUStats {
 				if len(fields) >= 9 {
 					stats.Steal, _ = strconv.ParseUint(fields[8], 10, 64)
 				}
-				stats.Total = stats.User + stats.Nice + stats.System + stats.Idle + 
+				stats.Total = stats.User + stats.Nice + stats.System + stats.Idle +
 					stats.IOWait + stats.IRQ + stats.SoftIRQ + stats.Steal
 			}
 			break
@@ -402,7 +403,7 @@ func (c *LinuxCollector) readAllCPUStats() (CPUStats, []CPUStats) {
 		if len(fields) >= 9 {
 			stats.Steal, _ = strconv.ParseUint(fields[8], 10, 64)
 		}
-		stats.Total = stats.User + stats.Nice + stats.System + stats.Idle + 
+		stats.Total = stats.User + stats.Nice + stats.System + stats.Idle +
 			stats.IOWait + stats.IRQ + stats.SoftIRQ + stats.Steal
 	}
 
